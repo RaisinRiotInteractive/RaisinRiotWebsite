@@ -3,70 +3,112 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/rasinriotpfp.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a0c36" />
   <link rel="canonical" href="https://raisinriot.com/" />
-  <title>Raisin Riot | Interactive Games for TikTok & Twitch</title>
+  <title>Raisin Riot | Party Games Your Twitch & TikTok Chat Can Play</title>
   <meta name="description"
-    content="Interactive games designed for streamers and communities. Play Raisin Wordsearch on Steam, TikTok, and Twitch with multiplayer modes and endless customization." />
-  <meta name="keywords"
-    content="Raisin Riot, Wordsearch, Twitch Game, TikTok Game, Streamer Tools, Multiplayer Game, Interactive Games" />
+    content="Raisin Riot makes party games for streamers and friends. Play Raisin Universe, Raisin Wordsearch, Raisin Word-Connect and Raisin Sudoku on Steam with Twitch and TikTok chat, or on the couch." />
 
-  <!-- Open Graph / Facebook -->
+  <!-- Open Graph -->
   <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Raisin Riot" />
   <meta property="og:url" content="https://raisinriot.com/" />
-  <meta property="og:title" content="Raisin Riot | Interactive Games for TikTok & Twitch" />
+  <meta property="og:title" content="Raisin Riot | Party Games Your Twitch & TikTok Chat Can Play" />
   <meta property="og:description"
-    content="Interactive games designed for streamers and communities. Play Raisin Wordsearch on Steam, TikTok, and Twitch with multiplayer modes and endless customization." />
-  <meta property="og:image" content="/title.webp" />
+    content="Party games for streamers and friends. Raisin Universe, Wordsearch, Word-Connect and Sudoku, all on Steam." />
+  <meta property="og:image" content="https://raisinriot.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Raisin Universe key art" />
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://raisinriot.com/" />
-  <meta property="twitter:title" content="Raisin Riot | Interactive Games for TikTok & Twitch" />
-  <meta property="twitter:description"
-    content="Interactive games designed for streamers and communities. Play Raisin Wordsearch on Steam, TikTok, and Twitch with multiplayer modes and endless customization." />
-  <meta property="twitter:image" content="/title.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Raisin Riot | Party Games Your Twitch & TikTok Chat Can Play" />
+  <meta name="twitter:description"
+    content="Party games for streamers and friends. Raisin Universe, Wordsearch, Word-Connect and Sudoku, all on Steam." />
+  <meta name="twitter:image" content="https://raisinriot.com/og-image.jpg" />
 
   <!-- Mobile & PWA -->
-  <link rel="apple-touch-icon" href="/rasinriotpfp.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="manifest" href="/manifest.json" />
 
-  <!-- Google Fonts: Rubik Mono One, Rubik, VT323 -->
+  <!-- Preload featured art (above the fold on desktop) -->
+  <link rel="preload" as="image" href="/img/raisin-universe.webp" type="image/webp" />
+
+  <!-- Google Fonts: Rubik Mono One, Rubik -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:ital,wght@0,400..900;1,400..900&family=VT323&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400..900&display=swap" rel="stylesheet" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Organization",
-            "name": "Raisin Riot",
-            "url": "https://raisinriot.com",
-            "logo": "https://raisinriot.com/rasinriotpfp.png",
-            "sameAs": [
-              "https://www.tiktok.com/@raisinriot",
-              "https://discord.gg/P882rNrBKb",
-              "https://store.steampowered.com/app/4363140/Raisins_Wordsearch/"
-            ]
-          },
-          {
-            "@type": "SoftwareApplication",
-            "name": "Raisin Wordsearch",
-            "operatingSystem": "Windows",
-            "applicationCategory": "GameApplication",
-            "offers": {
-              "@type": "Offer",
-              "price": "0.00",
-              "priceCurrency": "USD"
-            }
-          }
-        ]
-      }
-    </script>
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://raisinriot.com/#org",
+          "name": "Raisin Riot",
+          "url": "https://raisinriot.com",
+          "logo": "https://raisinriot.com/icons/icon-512.png",
+          "sameAs": [
+            "https://www.tiktok.com/@raisinriot",
+            "https://discord.gg/P882rNrBKb"
+          ]
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Raisin Universe",
+          "url": "https://store.steampowered.com/app/5539420/Raisin_Universe/",
+          "image": "https://raisinriot.com/raisin_universe.jpg",
+          "gamePlatform": "PC",
+          "operatingSystem": "Windows",
+          "applicationCategory": "GameApplication",
+          "genre": "Party board game",
+          "numberOfPlayers": { "@type": "QuantitativeValue", "maxValue": 8 },
+          "datePublished": "2026-11-30",
+          "publisher": { "@id": "https://raisinriot.com/#org" }
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Raisin Wordsearch",
+          "url": "https://store.steampowered.com/app/4363140/Raisins_Wordsearch/",
+          "image": "https://raisinriot.com/title.webp",
+          "gamePlatform": "PC",
+          "operatingSystem": "Windows",
+          "applicationCategory": "GameApplication",
+          "genre": "Word puzzle",
+          "numberOfPlayers": { "@type": "QuantitativeValue", "maxValue": 8 },
+          "offers": { "@type": "Offer", "price": "0.00", "priceCurrency": "USD" },
+          "publisher": { "@id": "https://raisinriot.com/#org" }
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Raisin Word-Connect",
+          "url": "https://store.steampowered.com/app/4452990/Raisin_WordConnect/",
+          "image": "https://raisinriot.com/raisin_word_connect.png",
+          "gamePlatform": "PC",
+          "operatingSystem": "Windows",
+          "applicationCategory": "GameApplication",
+          "genre": "Word puzzle",
+          "publisher": { "@id": "https://raisinriot.com/#org" }
+        },
+        {
+          "@type": "VideoGame",
+          "name": "Raisin Sudoku",
+          "url": "https://store.steampowered.com/app/5014910/Raisin_Sudoku/",
+          "image": "https://raisinriot.com/raisin_sudoku.png",
+          "gamePlatform": "PC",
+          "operatingSystem": "Windows",
+          "applicationCategory": "GameApplication",
+          "genre": "Number puzzle",
+          "publisher": { "@id": "https://raisinriot.com/#org" }
+        }
+      ]
+    }
+  </script>
 </head>
 
 <body>
