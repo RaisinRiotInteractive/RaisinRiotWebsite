@@ -1,9 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { SearchX, ArrowLeft } from 'lucide-react';
+import { usePageMeta } from '../usePageMeta';
 
 const NotFound: React.FC = () => {
+    const { pathname } = useLocation();
+    usePageMeta('Page not found | Raisin Riot', 'This page does not exist on raisinriot.com.', pathname);
+
     return (
         <motion.div
             key="not-found"

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Radio, Users, MessagesSquare, Download, Share2 } from 'lucide-react';
+import { HOME_META, usePageMeta } from '../usePageMeta';
 
 interface Game {
     title: string;
@@ -205,6 +206,7 @@ const DiscordGlyph: React.FC = () => (
 const Home: React.FC = () => {
     const [copied, setCopied] = useState(false);
     const [isUniverseReleased] = useState(() => Date.now() >= UNIVERSE_RELEASE);
+    usePageMeta(HOME_META.title, HOME_META.description, '/');
 
     const handleShare = async () => {
         if (navigator.share) {
@@ -440,10 +442,10 @@ const Home: React.FC = () => {
                             Privacy policy
                         </Link>
                         <Link to="/botterms" onClick={() => window.scrollTo(0, 0)} className="text-[#b9b1d9] hover:text-[#f4f1e8] underline-offset-4 hover:underline">
-                            Bot terms
+                            RaisinConnect terms
                         </Link>
                         <Link to="/botprivacy" onClick={() => window.scrollTo(0, 0)} className="text-[#b9b1d9] hover:text-[#f4f1e8] underline-offset-4 hover:underline">
-                            Bot privacy
+                            RaisinConnect privacy
                         </Link>
                         <div className="relative">
                             <button

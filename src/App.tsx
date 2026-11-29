@@ -10,7 +10,7 @@ function App() {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen w-full cosmic-canvas font-body text-[#f4f1e8] overflow-x-hidden">
+    <div className="min-h-screen w-full cosmic-canvas font-body text-[#f4f1e8] overflow-x-clip">
       <MotionConfig reducedMotion="user">
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>

@@ -72,7 +72,7 @@ html, body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .cosmic-canvas {
@@ -262,4 +262,133 @@ html, body {
   .btn-pressable:hover {
     transform: none;
   }
+}
+
+/* Legal pages: readable document type */
+.legal-prose {
+  color: #d3cce8;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  max-width: 68ch;
+}
+
+.legal-prose section + section {
+  margin-top: 2.75rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid var(--surface-border);
+}
+
+.legal-prose h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+  font-weight: 900;
+  color: var(--ink-primary);
+  margin-bottom: 1rem;
+}
+
+.legal-prose p + p,
+.legal-prose p + ul,
+.legal-prose ul + p {
+  margin-top: 1rem;
+}
+
+.legal-prose ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+}
+
+.legal-prose li + li {
+  margin-top: 0.6rem;
+}
+
+.legal-prose li::marker {
+  color: var(--accent-violet);
+}
+
+.legal-prose strong {
+  color: var(--ink-primary);
+  font-weight: 800;
+}
+
+.legal-prose .legal-subhead {
+  color: var(--ink-primary);
+  font-weight: 800;
+  margin-top: 1.25rem;
+}
+
+.legal-prose a {
+  color: var(--accent-ice);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.legal-prose a:hover {
+  color: #c4ebff;
+}
+
+.legal-prose code {
+  font-size: 0.9em;
+  background: var(--bg-recessed);
+  border: 1px solid var(--surface-border);
+  border-radius: 6px;
+  padding: 0.1em 0.4em;
+  color: var(--accent-gold);
+}
+
+/* Numbered board-game tiles: section numbers and the contents path */
+.legal-num,
+.legal-tile {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  border-radius: 10px;
+  background: linear-gradient(180deg, var(--tile-top), var(--tile-mid));
+  box-shadow: inset 0 -3px 0 var(--tile-lip), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: var(--ink-primary);
+}
+
+.legal-num {
+  width: 2.1rem;
+  height: 2.1rem;
+  font-size: 0.95rem;
+  background: var(--accent-gold);
+  box-shadow: inset 0 -3px 0 var(--accent-gold-lip);
+  color: #1a1400;
+}
+
+.legal-tile {
+  width: 1.9rem;
+  height: 1.9rem;
+  font-size: 0.8rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.legal-tile-active {
+  background: var(--accent-gold);
+  box-shadow: inset 0 -3px 0 var(--accent-gold-lip), 0 0 14px rgba(255, 210, 63, 0.45);
+  color: #1a1400;
+}
+
+/* Dotted trail joining the tiles, like spaces on a board */
+.legal-path {
+  position: relative;
+}
+
+.legal-path::before {
+  content: "";
+  position: absolute;
+  left: calc(0.95rem - 1px);
+  top: 1.2rem;
+  bottom: 1.2rem;
+  border-left: 2px dashed rgba(181, 138, 255, 0.35);
+}
+
+.legal-path li {
+  position: relative;
 }
