@@ -22,11 +22,11 @@ const FEATURED: Game = {
     artAlt: 'Raisin Universe key art: raisin characters on a starry board game path',
     steamUrl: 'https://store.steampowered.com/app/5539420/Raisin_Universe/',
     blurb:
-        'A party board game in space. Roll the dice, dodge hazards on the way across the galaxy, and let your chat vote on events that help you or wreck your rivals.',
+        'Raisin Universe is a PC party game with 18 minigames and 3 party board games. Stream viewers play by typing in Twitch or TikTok LIVE chat. People in the same room can join from their phones over Wi-Fi.',
     points: [
-        'Up to 8 players, on one screen or online',
-        'Twitch and TikTok chat vote on event cards, change gravity and sabotage players',
-        'Space hazards, item shops and dice on every board',
+        '18 minigames and 3 party board games',
+        'Your stream chat plays, with no download, account or extension',
+        'Friends and family join from their phones over Wi-Fi',
     ],
 };
 
@@ -37,7 +37,7 @@ const MORE_GAMES: Game[] = [
         artAlt: 'Raisin Wordsearch cover art',
         steamUrl: 'https://store.steampowered.com/app/4363140/Raisins_Wordsearch/',
         blurb: 'Find words on the grid alone, with friends on one screen, or with your whole chat.',
-        points: ['Twitch and TikTok chat play', 'Party mode for up to 8 players', '200+ word categories and themes'],
+        points: ['Twitch and TikTok chat play', 'No set player limit, tested with 100 players', '200+ word categories and themes'],
     },
     {
         title: 'Raisin Word-Connect',
@@ -57,18 +57,94 @@ const MORE_GAMES: Game[] = [
     },
 ];
 
+const FOR_STREAMERS = [
+    'Viewers need no download, account or extension. They type in chat.',
+    'Only the streamer buys the game.',
+    'Every chatter gets a character that levels up, wins new looks and climbs your channel’s leaderboard.',
+    'Works with Twitch, TikTok LIVE and Joystick.tv, alone or together.',
+    'OBS browser source with a portrait layout and a transparent background.',
+    'Easy, Normal and Hard presets, a built-in test chat and player moderation.',
+];
+
+const PHONE_GAMES = [
+    { title: 'Darts', text: 'Drag your dart down against the string and let go. Count down from 301, 501 or 701.' },
+    { title: 'Blackjack, Last Card', text: 'The pick-up card game. Match the suit or number and be first to get rid of your cards.' },
+    { title: 'Blackjack, 21', text: 'The casino game. Bet your chips and beat the dealer (play chips only, no real money).' },
+    { title: 'Go Fish', text: 'Ask other players for cards and collect the most books.' },
+    { title: 'Smarty Pranks', text: 'A quiz where you can prank your friends, ending in a balloon finale.' },
+];
+
+const PLAY_MODES = [
+    { id: 'stream', label: 'Stream on TikTok and Twitch' },
+    { id: 'local', label: 'Play locally with friends and family' },
+] as const;
+
+type PlayMode = (typeof PLAY_MODES)[number]['id'];
+
+const GAME_MODES = [
+    {
+        title: 'Puzzles, words and numbers',
+        text: 'Minefield, Sudoku, Crossword, Word Hive, Word Search, Long Word, Secret Word, Quiz and Target Number.',
+    },
+    {
+        title: 'Luck',
+        text: 'Marble Race, Penny Drop, Lucky Ladder, Yacht Dice and Roulette (play coins only, no real money).',
+    },
+    { title: 'Quick rounds', text: 'Tally Up, Memory Match, Vault Crack and Box Battle.' },
+    {
+        title: 'Board games',
+        text: 'Everyone rolls and moves at once, with a minigame between turns. Choose the Island, Cloud Dash (a 3D sky race) or Tycoon Trail (a 3D property board).',
+    },
+];
+
+// Keep these word for word the same as public/raisin-universe.html.
+const FAQ = [
+    {
+        q: 'What game can I play with my Twitch chat?',
+        a: 'Raisin Universe is made for this. Every viewer who types in chat can be a player, and there is no seat limit of eight or ten.',
+    },
+    {
+        q: 'What party game can my family play on their phones?',
+        a: 'Raisin Universe has a Local Play mode where everyone in the room joins from their own phone over the same Wi-Fi network as the PC. No stream and no app needed.',
+    },
+    {
+        q: 'How is Raisin Universe different from Jackbox?',
+        a: 'Both are party games that run on one screen. Jackbox Party Packs are built around phones, with a set number of players (which varies by pack) and, in several packs, an audience that joins in. Their games lean towards writing, drawing and trivia. In Raisin Universe, every stream chatter is a player and joins by typing in the chat they are already in. Its games are puzzles, word and number challenges, luck games and party board games. If you want joke writing and drawing, Jackbox is the better fit.',
+    },
+    {
+        q: 'Do viewers or guests need to buy it?',
+        a: 'No. One person buys the game. Viewers and phone players join for free.',
+    },
+    {
+        q: 'Can viewers play without downloading anything?',
+        a: 'Yes. They type in your stream chat.',
+    },
+    {
+        q: 'Is there a free demo?',
+        a: 'Yes, on the Steam page. The demo has a selection of the full game.',
+    },
+    {
+        q: 'What languages does it support?',
+        a: 'The interface supports English, French, German, Spanish (Spain and Latin America), Indonesian, Japanese and Polish. Crossword, Word Hive, Word Search, Long Word, Secret Word and Quiz use English words and questions.',
+    },
+    {
+        q: 'What do I need to run it?',
+        a: 'A Windows PC. It is sold on Steam and is in Early Access, with more minigames and boards planned.',
+    },
+];
+
 const PILLARS = [
     {
         icon: Radio,
         color: 'text-[#8fd8ff]',
         title: 'Your chat plays',
-        text: 'Viewers type in Twitch or TikTok chat to solve puzzles, vote on events and join the game.',
+        text: 'Viewers type in Twitch or TikTok chat to solve puzzles and join the game.',
     },
     {
         icon: Users,
         color: 'text-[#5fd68a]',
-        title: 'Couch multiplayer',
-        text: 'Raisin Universe and Raisin Wordsearch take up to 8 players on one screen.',
+        title: 'Play in one room',
+        text: 'Join Raisin Universe from your phone over Wi-Fi. Raisin Wordsearch has no set player limit and has been tested with 100.',
     },
     {
         icon: MessagesSquare,
@@ -206,6 +282,12 @@ const DiscordGlyph: React.FC = () => (
 const Home: React.FC = () => {
     const [copied, setCopied] = useState(false);
     const [isUniverseReleased] = useState(() => Date.now() >= UNIVERSE_RELEASE);
+    const [mode, setMode] = useState<PlayMode | null>(null);
+    const toggleMode = (id: PlayMode) => {
+        setMode(mode === id ? null : id);
+        // Wait for the panel to show before scrolling to it
+        if (mode !== id) requestAnimationFrame(() => scrollToSection(`${id}-play`));
+    };
     usePageMeta(HOME_META.title, HOME_META.description, '/');
 
     const handleShare = async () => {
@@ -254,7 +336,7 @@ const Home: React.FC = () => {
                     </p>
 
                     <p className="text-base mb-9 text-[#b9b1d9] max-w-lg mx-auto leading-relaxed">
-                        Viewers join from Twitch, TikTok, Kick and more, or grab a controller on the couch. Missing your
+                        Viewers join from Twitch, TikTok, Kick and more, or friends join from their phones. Missing your
                         platform?{' '}
                         <a
                             href="#contact"
@@ -305,7 +387,7 @@ const Home: React.FC = () => {
 
                             <div className="flex-1 text-center lg:text-left max-w-xl">
                                 <p className="text-base sm:text-lg font-bold text-[#8fd8ff] mb-2">
-                                    {isUniverseReleased ? 'Out now' : 'New game, out November 30, 2026'}
+                                    {isUniverseReleased ? 'Out now in Early Access' : 'New game, out November 30, 2026'}
                                 </p>
                                 <h2
                                     id="featured-title"
@@ -319,13 +401,84 @@ const Home: React.FC = () => {
                                         <li key={p}>{p}</li>
                                     ))}
                                 </ul>
-                                <SteamButton
-                                    href={FEATURED.steamUrl}
-                                    label={isUniverseReleased ? 'Get it on Steam' : 'Wishlist on Steam'}
-                                    className="px-9 py-4 text-lg"
-                                />
+                                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-5">
+                                    <SteamButton
+                                        href={FEATURED.steamUrl}
+                                        label={isUniverseReleased ? 'Get it or try the free demo' : 'Wishlist on Steam'}
+                                        className="px-7 py-4 text-lg"
+                                    />
+                                    {PLAY_MODES.map((m) => (
+                                        <button
+                                            key={m.id}
+                                            type="button"
+                                            aria-expanded={mode === m.id}
+                                            aria-controls={`${m.id}-play`}
+                                            onClick={() => toggleMode(m.id)}
+                                            className={`btn-pressable px-6 py-4 text-base ${mode === m.id ? 'btn-gold' : 'btn-indigo'}`}
+                                        >
+                                            {m.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <p className="mt-7">
+                                    <a href="/raisin-universe.html" className="underline underline-offset-4 text-[#8fd8ff] hover:text-[#c4ebff]">
+                                        How Raisin Universe works
+                                    </a>
+                                </p>
                             </div>
                         </div>
+
+                    {/* Both panels stay in the page so search engines can read them. */}
+                    <div id="stream-play" hidden={mode !== 'stream'} className="scroll-mt-8 mt-12">
+                        <div className="cosmic-panel p-6 sm:p-10">
+                            <h3 className="text-2xl sm:text-3xl font-black text-[#ffd23f] mb-4">Stream on TikTok and Twitch</h3>
+                            <ul className="grid md:grid-cols-2 gap-x-10 gap-y-2 mb-8 text-[15px] text-[#f4f1e8]/90 leading-relaxed list-disc pl-5 marker:text-[#8fd8ff]">
+                                {FOR_STREAMERS.map((p) => (
+                                    <li key={p}>{p}</li>
+                                ))}
+                            </ul>
+                            <h3 className="text-xl font-black text-[#f4f1e8] mb-4">Games your chat can play</h3>
+                            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {GAME_MODES.map((g) => (
+                                        <li key={g.title} className="cosmic-well p-5">
+                                            <h4 className="text-lg font-black text-[#8fd8ff] mb-1">{g.title}</h4>
+                                            <p className="text-[15px] text-[#b9b1d9] leading-relaxed">{g.text}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                        </div>
+                    </div>
+
+                    <div id="local-play" hidden={mode !== 'local'} className="scroll-mt-8 mt-12">
+                        <div className="cosmic-panel p-6 sm:p-10">
+                            <h3 className="text-2xl sm:text-3xl font-black text-[#ffd23f] mb-4">Play locally with friends and family</h3>
+                            <p className="text-[15px] text-[#f4f1e8]/90 leading-relaxed max-w-3xl mb-3">
+                                No stream needed. Put the game on a PC everyone can see, such as one connected to the TV. Choose Local Play, and each person scans a QR code with their phone and types a name. There is no app to install, but all phones must be on the same Wi-Fi network as the PC. Only one person buys the game.
+                            </p>
+                            <p className="font-bold text-[#f4f1e8] leading-relaxed max-w-3xl mb-8">
+                                Local Play is not a cut-down mode. You get five phone games, plus the other minigames and all three party board games. The phone games can also come up in Minigame Remix and Board Game Mode.
+                            </p>
+                            <h3 className="text-xl font-black text-[#f4f1e8] mb-4">Phone games for Local Play</h3>
+                            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {PHONE_GAMES.map((g) => (
+                                        <li key={g.title} className="cosmic-well p-5">
+                                            <h4 className="text-lg font-black text-[#8fd8ff] mb-1">{g.title}</h4>
+                                            <p className="text-[15px] text-[#b9b1d9] leading-relaxed">{g.text}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            <p className="text-[15px] text-[#b9b1d9] mt-4 mb-8">Card games show your hand on your own phone. You can also take a selfie and put your face on your character.</p>
+                            <h3 className="text-xl font-black text-[#f4f1e8] mb-4">Plus the other minigames and boards</h3>
+                            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {GAME_MODES.map((g) => (
+                                        <li key={g.title} className="cosmic-well p-5">
+                                            <h4 className="text-lg font-black text-[#8fd8ff] mb-1">{g.title}</h4>
+                                            <p className="text-[15px] text-[#b9b1d9] leading-relaxed">{g.text}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                        </div>
+                    </div>
                     </div>
 
                     <h2 className="text-3xl sm:text-4xl font-black text-[#f4f1e8] mb-8 text-center md:text-left">
@@ -351,6 +504,31 @@ const Home: React.FC = () => {
                                     <h3 className="text-xl font-black text-[#f4f1e8] mb-1.5">{title}</h3>
                                     <p className="text-[15px] text-[#b9b1d9] leading-relaxed max-w-xs">{text}</p>
                                 </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* FAQ */}
+                <section id="faq" aria-labelledby="faq-title" className="w-full mb-24 scroll-mt-8">
+                    <h2 id="faq-title" className="text-3xl sm:text-4xl font-black text-[#f4f1e8] mb-8 text-center md:text-left">
+                        Questions people ask
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+                        {FAQ.map(({ q, a }) => (
+                            <div key={q}>
+                                <h3 className="text-lg font-black text-[#f4f1e8] mb-1.5">{q}</h3>
+                                <p className="text-[15px] text-[#b9b1d9] leading-relaxed">{a}</p>
+                                {q === 'Is there a free demo?' && (
+                                    <a
+                                        href={FEATURED.steamUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-block mt-1.5 text-[15px] underline underline-offset-2 text-[#ffd23f] hover:text-[#ffe484]"
+                                    >
+                                        Raisin Universe on Steam
+                                    </a>
+                                )}
                             </div>
                         ))}
                     </div>

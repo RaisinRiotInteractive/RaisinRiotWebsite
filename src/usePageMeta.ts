@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 
-const SITE = 'https://raisinriot.com';
+const SITE = 'https://www.raisinriot.com';
 
 export const HOME_META = {
     title: 'Raisin Riot | Party Games Your Twitch & TikTok Chat Can Play',
     description:
-        'Raisin Riot makes party games for streamers and friends. Play Raisin Universe, Raisin Wordsearch, Raisin Word-Connect and Raisin Sudoku on Steam with Twitch and TikTok chat, or on the couch.',
+        'Raisin Universe: the PC party game your Twitch or TikTok chat plays, or friends join by phone. No viewer downloads. Free demo on Steam.',
 };
 
 /**
