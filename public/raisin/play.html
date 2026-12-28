@@ -76,11 +76,10 @@ function soundController(stage,first,api){
  const words=first.words
  const panel=document.createElement('section')
  panel.style.cssText='display:grid;gap:14px;text-align:center;justify-items:center;width:100%;padding:10px;box-sizing:border-box'
- panel.innerHTML='<strong></strong><button id="imitate" class="primary" type="button" style="min-height:84px;width:100%;max-width:440px;font-size:1.4em"></button><meter min="0" max="1" value="0" style="width:90%;height:24px"></meter><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:24px;height:24px"><span></span></label><div role="status"></div>'
+ panel.innerHTML='<strong></strong><button id="imitate" aria-describedby="playback-notice" class="primary" type="button" style="min-height:84px;width:100%;max-width:440px;font-size:1.4em"></button><meter min="0" max="1" value="0" style="width:90%;height:24px"></meter><strong id="playback-notice"></strong><div role="status"></div>'
  stage.append(panel)
  const [heading,button,meter,label,status]=panel.children
- const consent=label.querySelector('input')
- label.querySelector('span').textContent=words[5]
+ label.textContent=words[5]
  const me=()=>snap.voices?.[api.me]
  function stop(){
   session++
@@ -96,7 +95,6 @@ function soundController(stage,first,api){
   const p=me()
   heading.textContent=words[14]+'  ·  '+Math.max(1,snap.turn)+' / '+snap.sounds
   button.disabled=true
-  consent.disabled=busy||sending||!!p?.received
   meter.hidden=!busy
   status.textContent=error
   if(!p)button.textContent=words[11]
@@ -155,7 +153,7 @@ function soundController(stage,first,api){
      const packet=new DataView(new ArrayBuffer(2006))
      packet.setUint32(0,step,true)
      packet.setUint8(4,part)
-     packet.setUint8(5,consent.checked?1:0)
+     packet.setUint8(5,1) // All takes play in the room, including on earlier hosts.
      for(let i=0;i<1000;i++){
       const end=Math.round((part*1000+i+1)*rate/16000)
       let total=0
@@ -178,7 +176,6 @@ function soundController(stage,first,api){
   const changed=next.step!==snap.step
   if(changed||next.paused){stop();sending=false;error=''}
   if(next.voices?.[api.me]?.attempts!==me()?.attempts){sending=false;clearTimeout(watchdog)}
-  if(next.turn!==snap.turn && snap.turn>0)consent.checked=false
   snap=next
   draw()
  }
