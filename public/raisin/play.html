@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raisin Universe • WebRTC Beta</title>
+<style id="bootStyle">
+body{background:#151126;color:#fff8ec;margin:0}
+#boot{max-width:440px;margin:14vh auto;padding:24px;font:18px/1.5 system-ui}
+#boot strong{color:#76ebcb;font-size:14px;letter-spacing:2px}
+#boot button{font:inherit;background:#ffce68;color:#19142b;border:0;border-radius:15px;padding:14px 26px;font-weight:bold}
+</style>
+<main id="boot"><strong>RAISIN UNIVERSE • WEBRTC BETA</strong>
+<p id="info"></p><button hidden id="go"></button></main>
+
+<script type="module">
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const rand=n=>crypto.getRandomValues(new Uint8Array(n))
+const hex=n=>Array.from(rand(n),v=>v.toString(16).padStart(2,'0')).join('')
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)))
+const bytes=s=>Uint8Array.from(atob(s),v=>v.charCodeAt(0))
+const encode=s=>new TextEncoder().encode(s)
+async function keyFor(secret){
+ return crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['encrypt','decrypt'])
+}
+async function seal(key,label,text){
+ const iv=rand(12), body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(label)},key,encode(text))
+ return b64([...iv,...new Uint8Array(body)])
+}
+async function openBox(key,label,box){
+ const raw=bytes(box)
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:encode(label)},key,raw.slice(12)))
+}
+// Permit only UDP host candidates on private IPv4 or browser-generated local mDNS names.
+function localSDP(text){
+ const lines=text.split(/\r?\n/)
+ let count=0
+ const kept=lines.filter(line=>{
+   if(!/^a=candidate:/i.test(line))return true
+   const f=line.split(/\s+/),a=f[4]||''
+   const ok=f[0].startsWith('a=candidate:') && f[2]?.toLowerCase()==='udp' && f[6]==='typ' && f[7]==='host' &&
+     (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)&&/^\d+\.\d+\.\d+\.\d+$/.test(a) ||
+      /^[a-z0-9-]+\.local$/i.test(a))
+   if(ok)count++
+   return ok
+ })
+ if(!count)throw Error('No private Wi-Fi address found. Allow local network access and check Wi-Fi.')
+ return kept.join('\r\n')
+}
+async function gather(pc,desc){
+ await pc.setLocalDescription(desc)
+ for(let i=0;i<50 && pc.iceGatheringState!=='complete';i++)await delay(100)
+ return localSDP(pc.localDescription.sdp)
+}
+function peer(){
+ const pc=new RTCPeerConnection({iceServers:[],iceCandidatePoolSize:0})
+ const timeout=setTimeout(()=>{if(pc.connectionState!=='connected')pc.close()},26000)
+ pc.addEventListener('connectionstatechange',()=>{
+  if(pc.connectionState==='connected')clearTimeout(timeout)
+  if(pc.connectionState==='failed')pc.close()
+ })
+ return pc
+}
+const manifest={"/i18n/es.js":["text/javascript; charset=utf-8",361196,"cc51becf139e6d2e5b9337f8ec66cb1029d659d3ef2823976edbb028153e802c"],"/i18n/de.js":["text/javascript; charset=utf-8",375978,"3316cb7947c9ea94438ace68ebbd09e6d90bc9c00a8c5ec5c76d76216c129a55"],"/i18n/id.js":["text/javascript; charset=utf-8",389401,"3c68835588e059294d87d080371e6725769d61247af37006e95f3c1d9f36248b"],"/i18n/pl.js":["text/javascript; charset=utf-8",389721,"2d7ce18ed69e895c99b4fc996cfeb4eb35800f291af4d92779c7182a97f7d067"],"/i18n/fr.js":["text/javascript; charset=utf-8",404255,"7bae65f32e05e26faf35225a72711b82194eaa793970fb746fbb9cef8d463c63"],"/i18n/ja.js":["text/javascript; charset=utf-8",423325,"6102b9ac711418efc3cd09036bff8a7bf1e21c5d7aba9e33b1f84d23a734b023"],"/i18n/pt-BR.js":["text/javascript; charset=utf-8",398172,"ad7da395da475962a4d7ff62ece54417ab83064e8a51c02a7de6582033ffb242"],"/i18n/ru.js":["text/javascript; charset=utf-8",514818,"3f2054c893729732cf61ae77b42b2d64b2876ff1f062ecf8ff5836665280202f"],"/i18n/th.js":["text/javascript; charset=utf-8",588359,"f08415b7cac2a35a49f79142b589aa676c5dd757020f6bdb2e84ea5bf2bfa868"],"/i18n/tr.js":["text/javascript; charset=utf-8",390231,"cb5d12c1f113449ee828e95c4428b70694f7f20cd06512b4cf3e273916c53bd5"],"/i18n/vi.js":["text/javascript; charset=utf-8",422086,"8cc24d5f9bc67138856dc1b3320652680b912f939302726533d46dc9a574dbfa"],"/index.html":["text/html; charset=utf-8",5182,"ffdaa511ff03e993ca116c066d768badb99634295f401729d4112e43b51ba0a4"],"/phone.js":["text/javascript; charset=utf-8",685584,"71c5dcf01b3c3a76a53c252182760cea8a358e816419696e775f4ea675bbdf5b"],"/phone.css":["text/css; charset=utf-8",157493,"94afdd527b902eb527dffff01a5a56bb364c30cb1b3f74204162e9550fcbfaa8"],"/vendor/fonts/vi.css":["text/css; charset=utf-8",841,"64c14f98f4a94c7583040dde2953d28ae129abe22d5659c8e9d8583d419aee68"],"/vendor/fonts/th.css":["text/css; charset=utf-8",865,"c88f0e5112105586cf9638723caa646cdf289ce63953af06ced42622dfdf4fe1"],"/vendor/fonts/Rubik-Variable.woff2":["font/woff2",112420,"8358f0a47ba7922be1c6c6ee17d6ed2acbf914ab0726126ef6764033c26cadf2"],"/vendor/fonts/PatrickHand-Regular.woff2":["font/woff2",23944,"ac5bc9033b2572bf84d39f7150c1634e37ed16e8dbee632d6d0bceac0bbf0199"],"/vendor/fonts/RubikMonoOne-Regular.woff2":["font/woff2",33196,"1f015e065741d51cabd4088057946813553fc22e1258439d9f23aaa5f5187b23"],"/vendor/fonts/VT323-Regular.woff2":["font/woff2",32016,"2f89690e3eabbc381036c80af468fdb0793a0816da323284c8e690cb079e1c3b"],"/vendor/fonts/Lexend-Variable.woff2":["font/woff2",71896,"441703052742423b4dc18957b1224bc8e9c95a6c1539a159c35ad3a5de8680e4"],"/vendor/fonts/RubikPoster-Regular.woff2":["font/woff2",45796,"8b78be64b960a866c5af301b0b9e60f22fe474e0459937c77a02e86a230dbb51"],"/vendor/fonts/SourceSerif4-Variable.woff2":["font/woff2",429100,"940a76eda1388de39d38c8e7a79bf6ea058a387faee0a9f33c8d25c6ba05e1be"],"/vendor/fonts/SourceSerif4-Italic-Variable.woff2":["font/woff2",346688,"9d28b5749a1ad096a295cb607c521bd1af4cd9979b6f37332daf70143149fb44"],"/vendor/fonts/Lexend-Black.woff2":["font/woff2",28576,"965c4356b87c8ca4d22511ba29ff5714cdafc1b53915f69817dbfaa665efd0c3"],"/sounds/turn-arcade.wav":["audio/wav",73126,"e154df2bebeaa9e1a9055c5430f35c5760aefb9790fb5258f3c16dd7b120d7ff"],"/sounds/turn-boing.wav":["audio/wav",56170,"75e12ed4624a79a772cd4f306d0e6d653ca1cd43785fea75c3110818005b2c39"],"/sounds/turn-bubbles.wav":["audio/wav",37830,"dcfda210b0e80ab05f36f4c5917436de7193e48ebacb36f1b34a7bd3c24d9464"],"/sounds/turn-cuckoo.wav":["audio/wav",88970,"56493020237417c800f9e0f20f9ce367752d365c9e3b7619f360b22ff6c36453"],"/sounds/turn-doorbell.wav":["audio/wav",75884,"b6add552bb40993d5b4c5b1493d4c8d759323831e5ffaaee268e99f9175c3f5b"],"/sounds/turn-droplet.wav":["audio/wav",17758,"024b1ca918b8148416a940369716a8ed9546b8a00fca401c37f89be8c8c9c36f"],"/sounds/turn-duck.wav":["audio/wav",33648,"f83ca4648219168060719ec157161e42bced7f0cb560a82dfbe9f525192a552e"],"/sounds/turn-fanfare.wav":["audio/wav",85526,"a3ee8749f302a1c3b5d3991be06c08eaa65edbb7dd3bb53c3bac84873d8a67af"],"/sounds/turn-glass.wav":["audio/wav",58980,"572b88d8a5a4d0e852899d76751277f2011e19567c2a5db92b38d7762c5d5c1c"],"/sounds/turn-harp.wav":["audio/wav",82986,"4e62910d9dd32e3a59a5a8b59bc3eea400cd7cab27dcc8d8b83235f1d0492a0a"],"/sounds/turn-kalimba.wav":["audio/wav",62398,"71892c1bb4d0e9c5b19e77044f58878d5f7ad059edb40b218a11df993332b1cb"],"/sounds/turn-knock.wav":["audio/wav",31164,"4516bd43ed0ec36164c511e51e633bc17cb35850b586c4c8fe933a3dfe01d033"],"/sounds/turn-marimba.wav":["audio/wav",64028,"d8b6dea570e8fda0bf1749f0513e33846896da25e712452ec4c376f215d66ee8"],"/sounds/turn-musicbox.wav":["audio/wav",88244,"920612e9367146e0654376cf7414313b0d5c9c75feece20e844a66aff17819f5"],"/sounds/turn-snaps.wav":["audio/wav",27626,"a8ce9dd675a05638b78d6b8402e5d7e709b9dc27a38f02594ffc5d365ee27814"],"/sounds/turn-space.wav":["audio/wav",63708,"32c0b69c90c3672c76ffbc6af4e3b3e8a442df8e47fb583c22126e855ad526a5"],"/sounds/turn-triangle.wav":["audio/wav",54174,"a8854eda8b47d8e0c5d69757d1ded3d354c39d7e0cbc7dbd24d3b544714bc2ab"],"/sounds/turn-ukulele.wav":["audio/wav",70968,"59ada1fa5342481f3fabd47b465529b12af15458c513489bd565443858ecc606"],"/sounds/turn-whistle.wav":["audio/wav",43614,"2082f829abfcf5f8c82d1ae89b0a452862cb4a51cb9f3d055a1fe39a27dd7ef4"],"/sounds/turn-xylophone.wav":["audio/wav",88244,"1c26883b25ca22c79c589a13ef5cd82879544d896a1a6c25a9d607590bca8c1e"],"/vendor/face/vision_bundle.mjs":["text/javascript; charset=utf-8",168229,"841243fae6e875aabc14ee1578edb8ca3eb718aaa2914685dedb9ad198a5e43e"],"/vendor/face/face_landmarker.task":["application/octet-stream",3758596,"64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"],"/vendor/face/wasm/vision_wasm_internal.js":["text/javascript; charset=utf-8",345233,"67b4ad679449712b3711f2979a580f893980e05e6ccec74c89149094387ed8b4"],"/vendor/face/wasm/vision_wasm_internal.wasm":["application/wasm",13793926,"19a52123f13011bc106556d5c40f5deda922e01220ebb9acca9b2c7292bd0122"],"/vendor/face/LICENSE.txt":["text/plain; charset=utf-8",12331,"8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8"],"/vendor/face/NOTICE.txt":["text/plain; charset=utf-8",1385779,"c49dca28f1967314d4d1660c7d84479cf6a377c6744c5444c208980079c88fa2"],"/vendor/three.min.js":["text/javascript; charset=utf-8",668024,"7b1c5d75b28d9de15042e2b374f83566d8c7146697af8fdeb4558b0fb528a585"],"/games/popshot-valley.webp":["image/webp",200496,"d80830dddce59e0265e2768d8cf92ccc18e51ecb5c8ca2926d7f1d3727359d1f"],"/images/howto/bingo-1.mp4":["video/mp4",46976,"63e65f11c6446416e6d9621987c13c032a7b2e48c1b1285c09dce8bdb9da481a"],"/images/howto/bingo-2.mp4":["video/mp4",67438,"ffc15593abee3cbbd1d3162468b2b79a8a09a110d2b74ee06545fe5ae6cfab3a"],"/images/howto/bingo-3.mp4":["video/mp4",97443,"73ab0b235964f7d8acebd745177cfff7dd40fcdc36e196a0cbc4ea14286a74a1"],"/images/howto/countdown-1.mp4":["video/mp4",40892,"caad22df044a5b65eb43e9392897b1b0a22c88b1e98ee19159dade0519704c2b"],"/images/howto/countdown-2.mp4":["video/mp4",53219,"55a69f5f09ce03917c738f9c4de2bbd29e1d153ad65e7b55999c0d453bbc1edf"],"/images/howto/countdown-3.mp4":["video/mp4",42662,"2cb260d6e55c52f45f202a06d8f5f0168c477fccca34df321bf530cbe6b6b4fa"],"/images/howto/crossword-1.mp4":["video/mp4",86308,"43d390ceb9f393c899828d9fab9ebbc2aadb32b88de11c5c56e6ac7cff027677"],"/images/howto/crossword-2.mp4":["video/mp4",91119,"4d55dff39f1afba067cb979e81fac81890d99ab5023d9db727578e51b57e2438"],"/images/howto/crossword-3.mp4":["video/mp4",43076,"8688e2f4a2f8cf13d03f292794f52cc2337954d2bccf550a4e7b6a3c68fb75ea"],"/images/howto/dice-1.mp4":["video/mp4",112040,"48524ec47d33f5660291cebe06a2b1ed9c9e1380bde74068a0810dfe25c7a6c1"],"/images/howto/dice-2.mp4":["video/mp4",42588,"677e0da5dd55def8cc72f1cabc34a0b4840932f1551cf076ea61096fd2aac1e8"],"/images/howto/dice-3.mp4":["video/mp4",30613,"fcc1005121fa86cdeb17346b73246a030a89d492b31a81c75a5da14816076e09"],"/images/howto/fruit-1.mp4":["video/mp4",147078,"666e4fa6120c55f8b063f4b8cf140a37924e1818dbac5e970776e1164bdcb99f"],"/images/howto/fruit-2.mp4":["video/mp4",49508,"22ae563b0a3f6faeaea3769cc0a2d9d0cbbf52007fdb57f15dc858a3a4f52b22"],"/images/howto/fruit-3.mp4":["video/mp4",29297,"c77a502fb6fc059f2808266d26dd3822f172b8389716618dbcfdb7b50af8b9f8"],"/images/howto/line-1.mp4":["video/mp4",102865,"69642b678a39ab52deeb7d933a94fd30dea0fb2587b591a8d159697f1b4ce0c5"],"/images/howto/line-2.mp4":["video/mp4",124613,"99888b27464090c7e039a02c955d6699a2d480df837f06425ed3ec6dff6cb1d0"],"/images/howto/line-3.mp4":["video/mp4",90581,"fc0cbd3408ec46e3a8e27385fefbd2eaf1830fa70ac3b44dd1ce2671afba6d1e"],"/images/howto/marble-1.mp4":["video/mp4",67041,"862350bfc0126c8ed838e270f58bb99bfae0fa7c7d15b8bc6112531960a364cb"],"/images/howto/marble-2.mp4":["video/mp4",262718,"9deb811f61360629f7cce608bb8601833ef1fd3ff4e901dfc413648c87c9103e"],"/images/howto/marble-3.mp4":["video/mp4",180864,"c5cd541680d914385ba23d3be36f210dec92a4c40bcd1982a0faccced8075d66"],"/images/howto/match-1.mp4":["video/mp4",89296,"d0838726c85568bb8ff7f9141b53ece38d2f510b98592409c84d0e34c10a7e56"],"/images/howto/match-2.mp4":["video/mp4",94644,"b56dc3cf12727bbbff05deda7427bee443f2d3f5ac82a620313e3d0baf3fbab9"],"/images/howto/match-3.mp4":["video/mp4",101486,"c802318573a6fd2c276e3feef3c4471d812c7f9f5195a40d38df3bd90629e306"],"/images/howto/minesweeper-1.mp4":["video/mp4",69169,"437d545202d8640949c4e632a0d354727c5111252003154f993d1184eea3aa75"],"/images/howto/minesweeper-2.mp4":["video/mp4",69744,"5a9516bbc2b2c1c440564cf12c9ca814df70c291d6cd07f42550d6da76084a16"],"/images/howto/minesweeper-3.mp4":["video/mp4",80288,"d65f5001ae2d304ac6af2e12538322c5c7114b5f94ec070983d322dd4bf80ac6"],"/images/howto/numbers-1.mp4":["video/mp4",40666,"3f44d7d1fca11ad07b684a21a4d789e52b03f5a5a6880ca2047fc9cb588b16da"],"/images/howto/numbers-2.mp4":["video/mp4",69687,"bcded721009a345cc18dde72aa74824572edfaaaadd65ed86a3bc83187800c92"],"/images/howto/numbers-3.mp4":["video/mp4",53292,"b8e23612d1dd2d335ec8f634808b69871879da636b2bcc9406d80818730426d6"],"/images/howto/penny-1.mp4":["video/mp4",41402,"926c27797baddad85beacd1a4ce96e415cf89e86877e46c08d8aeb590b55ca6d"],"/images/howto/penny-2.mp4":["video/mp4",159908,"f333b365eecac039a02657e92b680e42b5989c9b439f52b20900562e394cb096"],"/images/howto/penny-3.mp4":["video/mp4",78446,"07036f617ba72baaad648a42cbb5a73109664d550b02ec21e7c93cde3e9bef2f"],"/images/howto/quiz-1.mp4":["video/mp4",47160,"1b45aa339364dd31e320ca99fec9584f97b0e83ea00babd63cb7244bd279aa70"],"/images/howto/quiz-2.mp4":["video/mp4",36067,"5faf77d57102f25ebb459bdc5b74a0b6f10afd08674b08ff824959ca35fe534e"],"/images/howto/quiz-3.mp4":["video/mp4",55267,"d72f0db35f0e65bb6093881c8e39f3970e78d19c54d057e8647132f74684afe2"],"/images/howto/rare-1.mp4":["video/mp4",71615,"a7cba46781fe19613f950b5884d4d63fe58c1af40c41c1a37d2cc3a4e325ba21"],"/images/howto/rare-2.mp4":["video/mp4",60847,"482dd141679d2f4fcd31c30bac9766a803829a475c996d8b1eb0ad77edc58747"],"/images/howto/rare-3.mp4":["video/mp4",72483,"88cecd8b833c99ef85185d6d250170cdc0bb6fa5191877caf6705a722f5d9a43"],"/images/howto/roulette-1.mp4":["video/mp4",58089,"12b31ade5b1f3808ecdd73cb29bb1eb134949c5bbbb4071c91b09f37569ff809"],"/images/howto/roulette-2.mp4":["video/mp4",131770,"e99646d5544a1d00ca3041b0fb1fea37283c3fc7cbbdfb4e3314303bc5302a4f"],"/images/howto/roulette-3.mp4":["video/mp4",48305,"14edf86877654931cb153ee1a671012c101af1dabc60fb9b63ba377b813582a2"],"/images/howto/sabotage-1.mp4":["video/mp4",90801,"f1248104e1b9033f5042828a21a86437cf1e654bdbd15e4c97018bc013053e6e"],"/images/howto/sabotage-2.mp4":["video/mp4",135598,"170260ca4172ca0aec7b83a3a5db1c11bf88aca008dd3610526753024ec7d899"],"/images/howto/sabotage-3.mp4":["video/mp4",287786,"3f4ee5276261b08ff9f0ff5ec5b5a0457abbeefbf067ed33ea9a1cd6fa630f37"],"/images/howto/sudoku-1.mp4":["video/mp4",59887,"b4ea2d12a64044e4f1d47f585c2a2fae76618b8a4e65d0a195a844eddb2313b8"],"/images/howto/sudoku-2.mp4":["video/mp4",59879,"81965c9abf29e8541aee377825ceb89cec74ff3278c4ee31e75616e59d2c19c7"],"/images/howto/sudoku-3.mp4":["video/mp4",59482,"431677b31e2c2eb24c0800202c1890b5804e9a1ec264dd3f111e4d20176f659a"],"/images/howto/vault-1.mp4":["video/mp4",64852,"071bc6474c0067ec1d8710058248507ed7e25195e4c9af22a8fa14947b460f33"],"/images/howto/vault-2.mp4":["video/mp4",35269,"02a573237d184aba5cea3fe5764a2978ef429499fd70c399b9ae9bb205f95d5a"],"/images/howto/vault-3.mp4":["video/mp4",75064,"d5e4ead4ad5d196b282bb1395d86c7b0f2d9d075acc95d69fe895a968628cb1b"],"/images/howto/wordcrack-1.mp4":["video/mp4",64081,"68e6a5955667eb4f8e1db1ae8e6fb8181ea6ab912bf98a556bb6f689b2d8c065"],"/images/howto/wordcrack-2.mp4":["video/mp4",28446,"f5120e87908998122ace4c965605b66d887f03a41da67ddc16b74f1a6c42ab06"],"/images/howto/wordcrack-3.mp4":["video/mp4",30982,"77afdf8fac153221d1c26f7ffb9190eb2d1c28d03e051d9bae5173d4d6e3a23e"],"/images/howto/words-1.mp4":["video/mp4",77578,"fe72f320a7386e8ab4838d29dfbd3fdc7137fa60cc19f38877aced8a5a541de9"],"/images/howto/words-2.mp4":["video/mp4",78868,"7a993e073f9adafae48a3f8a5f255204015c6b30d0c0a40812399c2e38a0e064"],"/images/howto/words-3.mp4":["video/mp4",79387,"cb5c65fb660e738284e99447b6c0d4c0e24507312d598adcf26df3847aac9a27"],"/images/howto/wordsearch-1.mp4":["video/mp4",70089,"23f9457f841ab59b9d115b82625976e2560e540025fcc455327c3790299a255b"],"/images/howto/wordsearch-2.mp4":["video/mp4",65119,"7dea253c24c11ed003a7dcf1b9325470e5d2e658032c9d91b09c984bec20cc10"],"/images/howto/wordsearch-3.mp4":["video/mp4",36752,"0b62311b19ab0cb035faaceb05c1e1950337752ff26246c29b48804a719ffef3"]}
+const api='/raisin/rtc-signal'
+async function signal(op,room,id,data){
+ const r=await fetch(api,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({op,room,id,data}),signal:AbortSignal.timeout(7000)})
+ if(!r.ok)throw Error('Pairing service unavailable. Check the website and scan a fresh QR.')
+ return r.json()
+}
+const fragment=location.hash.slice(1)
+history.replaceState(null,'',location.pathname)
+const $=id=>document.getElementById(id)
+const copy={
+ en:['Tap to join','Same Wi-Fi as the game','Connecting…','Scan a new code or use the regular QR.'],
+ de:['Zum Beitreten tippen','Gleiches WLAN wie das Spiel','Verbindung läuft…','Neuen Code oder normalen QR-Code scannen.'],
+ es:['Toca para unirte','Usa la misma red wifi que el juego','Conectando…','Escanea un código nuevo o el QR normal.'],
+ id:['Ketuk untuk bergabung','Gunakan Wi-Fi yang sama dengan game','Menghubungkan…','Pindai kode baru atau QR biasa.'],
+ pl:['Dotknij, aby dołączyć','Użyj tej samej sieci Wi-Fi co gra','Łączenie…','Zeskanuj nowy kod lub zwykły kod QR.'],
+ fr:['Toucher pour rejoindre','Utilise le même Wi-Fi que le jeu','Connexion…','Scanne un nouveau code ou le QR habituel.'],
+ ja:['タップして参加','ゲームと同じWi-Fiを使ってください','接続中…','新しいコードか通常のQRコードを読み取ってください。'],
+ pt:['Toque para entrar','Use o mesmo Wi-Fi do jogo','Conectando…','Escaneie um novo código ou o QR normal.'],
+ ru:['Нажмите для входа','Подключитесь к той же сети Wi-Fi, что и игра','Подключение…','Отсканируйте новый код или обычный QR-код.'],
+ tr:['Katılmak için dokun','Oyunla aynı Wi-Fi ağını kullan','Bağlanıyor…','Yeni bir kod veya normal QR kodunu tara.'],
+ vi:['Chạm để tham gia','Dùng chung Wi-Fi với trò chơi','Đang kết nối…','Quét mã mới hoặc mã QR thông thường.'],
+ th:['แตะเพื่อเข้าร่วม','ใช้ Wi-Fi เดียวกับเกม','กำลังเชื่อมต่อ…','สแกนรหัสใหม่หรือคิวอาร์โค้ดปกติ']
+}
+const words=copy[navigator.language.split('-')[0]]||copy.en
+let pc,game,files,socket,timeout,current,stopped=false,queue=Promise.resolve()
+const urls=new Map()
+function fail(){
+ if(stopped)return
+ stopped=true
+ clearTimeout(timeout)
+ pc?.close()
+ if(socket)socket.readyState=3
+ if(current)current.reject(Error('Link ended'))
+ document.body.replaceChildren()
+ const info=document.createElement('p')
+ info.style.cssText='position:fixed;inset:0;z-index:2147483647;margin:0;padding:20vh 10vw;background:#151126;color:white;font:22px/1.5 system-ui'
+ info.textContent=words[3]
+ document.body.append(info)
+}
+addEventListener('pagehide',fail)
+function received({data}){
+ if(!current)return fail()
+ if(data instanceof ArrayBuffer){
+  current.size+=data.byteLength
+  if(current.size>current.limit || !data.byteLength)return fail()
+  current.parts.push(data)
+ }else{
+  current.resolve(new Response(new Blob(current.parts),{status:Number(data)}))
+  current=null
+ }
+}
+function transfer(path,photo){
+ const task=queue.then(async()=>{
+  if(stopped)throw Error('Closed')
+  const result=new Promise((resolve,reject)=>{
+   current={parts:[],size:0,limit:photo?4096:manifest[path][1],resolve,reject}
+  })
+  files.send(path)
+  if(photo){
+   const data=await (photo.body||new Blob()).arrayBuffer()
+   for(let i=0;i<data.byteLength;i+=16384)files.send(data.slice(i,i+16384))
+   files.send('upload')
+  }
+  return result
+ })
+ queue=task.catch(fail)
+ return task
+}
+// The site pins the controller bytes. Do not run scripts provided by an
+// unknown QR host unless they match the build the site owner approved.
+async function asset(path){
+ const [mime,size,hash]=manifest[path]
+ const buffer=await (await transfer(path)).arrayBuffer()
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))
+ if(buffer.byteLength!==size||Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==hash){
+  fail()
+  throw Error('Controller version mismatch')
+ }
+ return new Blob([buffer],{type:mime})
+}
+async function local(path){
+ if(!urls.has(path))urls.set(path,asset(path).then(blob=>URL.createObjectURL(blob)))
+ return urls.get(path)
+}
+async function style(path){
+ const css=await (await asset(path)).text()
+ const parts=css.split(/url\(['"]?([^'")]+\.woff2)['"]?\)/)
+ for(let i=1;i<parts.length;i+=2){
+  const font=new URL(parts[i],new URL(path,location.origin)).pathname
+  parts[i]='url("'+await local(font)+'")'
+ }
+ return URL.createObjectURL(new Blob([parts.join('')],{type:'text/css'}))
+}
+function connect(){
+ const chunks=[]
+ let size=0
+ socket={readyState:0,send:text=>game.send(text)}
+ game.onmessage=({data})=>{
+  if(data==='open'){
+   socket.readyState=1
+   socket.onopen()
+  }else if(data==='end'){
+   const text=new TextDecoder().decode(joinBytes(chunks,size))
+   size=chunks.length=0
+   const msg=JSON.parse(text)
+   if(msg.t==='state' && Array.isArray(msg.s?.howTo)){
+    for(const step of msg.s.howTo){
+     if(!step.clip)continue
+     const path=step.clip
+     delete step.clip
+     if(!manifest[path]||!path.startsWith('/images/howto/'))continue
+     if(video.has(path))step.clip=video.get(path)
+     else local(path).then(url=>video.set(path,url))
+    }
+    socket.onmessage({data:JSON.stringify(msg)})
+   }else socket.onmessage({data:text})
+  }else if(data instanceof ArrayBuffer && (size+=data.byteLength)<=8000000)chunks.push(data)
+  else fail()
+ }
+ game.send('open')
+ return socket
+}
+const video=new Map()
+function joinBytes(parts,size){
+ const a=new Uint8Array(size)
+ let offset=0
+ for(const p of parts){a.set(new Uint8Array(p),offset);offset+=p.byteLength}
+ return a
+}
+async function faceFiles(){
+ return {wasmLoaderPath:await local('/vendor/face/wasm/vision_wasm_internal.js'),
+         wasmBinaryPath:await local('/vendor/face/wasm/vision_wasm_internal.wasm')}
+}
+async function mount(){
+ const html=await (await asset('/index.html')).text()
+ let js=await (await asset('/phone.js')).text()
+ const css=await style('/phone.css')
+ const fonts={vi:await style('/vendor/fonts/vi.css'),th:await style('/vendor/fonts/th.css')}
+ const art=await local('/games/popshot-valley.webp')
+ window.rtcLocal={connect,local,fonts,transfer,faceFiles}
+ // Adapt only the I/O seams of this verified copy. Keep the ordinary LAN client untouched.
+ function swap(from,to){
+  if(!js.includes(from))throw Error('Controller adapter needs updating')
+  js=js.replace(from,()=>to)
+ }
+ swap('new WebSocket(`${proto}://${location.host}/phone`)','rtcLocal.connect()')
+ swap("fetch(url, { method: 'POST', body: blob })","rtcLocal.transfer(url,{body:blob})")
+ swap('fetch(`/sounds/turn-${id}.wav`)','rtcLocal.local(`/sounds/turn-${id}.wav`).then(url=>fetch(url))')
+ swap('script.src = `/i18n/${lang}.js`;','rtcLocal.local(`/i18n/${lang}.js`).then(url=>script.src=url);')
+ swap("s.src = '/vendor/three.min.js';","rtcLocal.local('/vendor/three.min.js').then(url=>s.src=url);")
+ swap("'/games/popshot-valley.webp'",JSON.stringify(art))
+ swap("import('/vendor/face/vision_bundle.mjs')","import(await rtcLocal.local('/vendor/face/vision_bundle.mjs'))")
+ swap("vision.FilesetResolver.forVisionTasks('/vendor/face/wasm')","rtcLocal.faceFiles()")
+ swap("modelAssetPath: '/vendor/face/face_landmarker.task'","modelAssetPath: await rtcLocal.local('/vendor/face/face_landmarker.task')")
+ swap("link.href = `${root.location && root.location.origin ? root.location.origin : ''}/vendor/fonts/${file}`;","link.href=rtcLocal.fonts[file.split('.')[0]];")
+ const template=document.createElement('template')
+ template.innerHTML=html.slice(html.indexOf('<body>')+6,html.indexOf('<script src="/phone.js">'))
+ document.body.replaceChildren(template.content)
+ $('bootStyle').remove()
+ const link=document.createElement('link')
+ link.rel='stylesheet';link.href=css
+ document.head.append(link)
+ const code=document.createElement('script')
+ code.src=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
+ code.onload=()=>{clearTimeout(timeout);window.PhoneApp.start()}
+ code.onerror=fail
+ document.head.append(code)
+}
+async function join(){
+ $('go').hidden=true
+ $('info').textContent=words[2]
+ try{
+  const [room,secret]=fragment.split('.'),id=hex(16),key=await keyFor(secret)
+  pc=peer()
+  timeout=setTimeout(fail,30000)
+  game=pc.createDataChannel('game')
+  files=pc.createDataChannel('assets')
+  for(const channel of [game,files]){
+   channel.binaryType='arraybuffer'
+   channel.onclose=fail
+   channel.onerror=fail
+  }
+  files.onmessage=received
+  const opened=Promise.all([game,files].map(ch=>new Promise(resolve=>ch.onopen=resolve)))
+  const sdp=await gather(pc,await pc.createOffer())
+  await signal('offer',room,id,await seal(key,room+id+'offer',sdp))
+  while(!stopped){
+   await delay(800)
+   if(stopped)return
+   const {data}=await signal('get',room,id)
+   if(!data)continue
+   const answer=localSDP(await openBox(key,room+id+'answer',data))
+   await pc.setRemoteDescription({type:'answer',sdp:answer})
+   break
+  }
+  await opened
+  // Pairing is finished. Forbid all further website requests from this document.
+  const policy=document.createElement('meta')
+  policy.httpEquiv='Content-Security-Policy'
+  policy.content="connect-src blob:; img-src data: blob:; media-src blob: data:; font-src blob: data:; script-src blob: 'wasm-unsafe-eval'; style-src blob: 'unsafe-inline'"
+  document.head.append(policy)
+  await mount()
+ }catch(e){console.error(e.message);fail()}
+}
+if(!/^[0-9a-f]{32}\.[a-zA-Z0-9+/]{43}=$/.test(fragment))fail()
+else{
+ $('go').hidden=false
+ $('go').textContent=words[0]
+ $('info').textContent=words[1]
+ $('go').onclick=join
+}
+
+</script>
