@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Raisin Universe • Local link</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#131125;color:#fff9ef;font:17px/1.4 system-ui}
+main{max-width:540px;margin:auto;padding:18px}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+strong{color:#74ebcf;font-size:14px;letter-spacing:2px}
+h1{font-size:30px;margin:12px 0}
+p,small{color:#cbc5df}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;min-height:48px;padding:10px 15px;background:#ffce68;color:#1a1530}
+button.alt{color:white;background:#403956}
+button:disabled{opacity:.5}
+#pad{margin:14px 0;position:relative;overflow:hidden;border:2px solid #666082;border-radius:22px;height:clamp(165px,35svh,335px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:radial-gradient(#48425e 1px,transparent 1px) center/18px 18px,#252139}
+#pad:before{content:"";position:absolute;inset:50% auto auto 50%;width:62px;height:62px;transform:translate(-50%,-50%);border:2px solid #716b88;border-radius:50%}
+#ball{position:absolute;top:50%;left:50%;width:32px;height:32px;border-radius:50%;background:#74ebcf;transform:translate(-50%,-50%);pointer-events:none}
+output{display:block;color:#ffce68;margin:10px 0;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:550px){main{max-width:100%}#pad{float:left;width:46%;margin:0 18px 0 0;height:57vh}h1{font-size:20px}p{margin:4px 0}}
+</style>
+<main>
+<header><strong>RAISIN UNIVERSE</strong><button class="alt" id="leave" hidden>Leave</button></header>
+<h1 id="state">Local link test</h1>
+<div id="intro"><p>Join on the same Wi-Fi as the computer. Allow motion for tilt or use touch alone. Only encrypted pairing details go to the website.</p>
+<button id="join">Tap to join</button> <button id="touchOnly" class="alt">Touch only</button></div>
+<div id="live" hidden>
+<output id="stats">Waiting for Godot…</output>
+<div id="pad"><div id="ball"></div></div>
+<div class="row"><button class="alt" id="centre">Centre tilt</button><span id="shake"></span></div>
+<p id="motion">Drag inside the pad to move.</p>
+<button id="record">Send 3s voice clip</button>
+<output id="audio">Tapping records and plays your voice on the PC.</output>
+<small>Close pairing on the PC to test without internet. Keep this page open.</small>
+</div>
+<output id="notice"></output>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const host=location.hostname==='127.0.0.1' && /^\/host\/[0-9a-f]{48}$/.test(location.pathname)
+const fragment=location.hash.slice(1)
+history.replaceState(null,'',location.pathname)
+const config=host?JSON.parse(decodeURIComponent(fragment)):{}
+const api=host?location.pathname+'/signal':'/raisin/rtc-signal'
+const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+const rand=n=>crypto.getRandomValues(new Uint8Array(n))
+const hex=n=>Array.from(rand(n),v=>v.toString(16).padStart(2,'0')).join('')
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)))
+const bytes=s=>Uint8Array.from(atob(s),v=>v.charCodeAt(0))
+const encode=s=>new TextEncoder().encode(s)
+async function keyFor(secret){
+ return crypto.subtle.importKey('raw',bytes(secret),'AES-GCM',false,['encrypt','decrypt'])
+}
+async function seal(key,label,text){
+ const iv=rand(12), body=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encode(label)},key,encode(text))
+ return b64([...iv,...new Uint8Array(body)])
+}
+async function openBox(key,label,box){
+ const raw=bytes(box)
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:encode(label)},key,raw.slice(12)))
+}
+async function signal(op,room,id,data){
+ const r=await fetch(api,{method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({op,room,id,data}),signal:AbortSignal.timeout(7000)})
+ if(!r.ok)throw Error('Pairing service unavailable. Check the website and scan a fresh QR.')
+ return r.json()
+}
+// Permit only UDP host candidates on private IPv4 or browser-generated local mDNS names.
+function localSDP(text){
+ const lines=text.split(/\r?\n/)
+ let count=0
+ const kept=lines.filter(line=>{
+   if(!/^a=candidate:/i.test(line))return true
+   const f=line.split(/\s+/),a=f[4]||''
+   const ok=f[0].startsWith('a=candidate:') && f[2]?.toLowerCase()==='udp' && f[6]==='typ' && f[7]==='host' &&
+     (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a)&&/^\d+\.\d+\.\d+\.\d+$/.test(a) ||
+      /^[a-z0-9-]+\.local$/i.test(a))
+   if(ok)count++
+   return ok
+ })
+ if(!count)throw Error('No private Wi-Fi address found. Allow local network access and check Wi-Fi.')
+ return kept.join('\r\n')
+}
+async function gather(pc,desc){
+ await pc.setLocalDescription(desc)
+ for(let i=0;i<50 && pc.iceGatheringState!=='complete';i++)await delay(100)
+ return localSDP(pc.localDescription.sdp)
+}
+function peer(){
+ const pc=new RTCPeerConnection({iceServers:[],iceCandidatePoolSize:0})
+ const timeout=setTimeout(()=>{if(pc.connectionState!=='connected')pc.close()},26000)
+ pc.addEventListener('connectionstatechange',()=>{
+  if(pc.connectionState==='connected')clearTimeout(timeout)
+  if(pc.connectionState==='failed')pc.close()
+ })
+ return pc
+}
+let bridge, pairing=null
+const peers=new Map()
+const send=m=>bridge.send(JSON.stringify(m))
+function note(text,hide=false){send({t:'note',text,hide})}
+function lock(text='Pairing closed. Connected phones stay local.'){
+ pairing=null
+ note(text,true)
+ if(config.check)window.labLocked=true
+}
+async function pair(){
+ if(pairing || peers.size>=8)return
+ const room=hex(16),secret=b64(rand(32)),token=pairing={room},seen=new Set()
+ const key=await keyFor(secret)
+ const url=config.site+'rtc.html#'+room+'.'+secret
+ send({t:'qr',url})
+ note('Scan on the same Wi-Fi  •  Pairing open for 90 seconds')
+ if(config.check)for(let i=0;i<2;i++){
+  const frame=document.createElement('iframe')
+  frame.allow='microphone; accelerometer; gyroscope'
+  frame.name='test'+i
+  frame.src=url
+  document.body.append(frame)
+ }
+ const end=Date.now()+90000
+ try{
+  while(token===pairing && Date.now()<end){
+   const {offers}=await signal('list',room)
+   if(token!==pairing)return
+   for(const {id,data} of offers){
+    if(seen.has(id)||peers.size>=8||!/^[a-f0-9]{32}$/.test(id))continue
+    seen.add(id)
+    answer(token,key,id,data).catch(()=>{if(token===pairing)note('Pairing failed. Check Wi-Fi and rescan.')})
+   }
+   await delay(1000)
+  }
+  if(token===pairing)lock()
+ }catch{if(token===pairing)lock('Pairing service unreachable. Check website, then press P.')}
+}
+async function answer(token,key,id,data){
+ const room=token.room
+ const sdp=localSDP(await openBox(key,room+id+'offer',data))
+ if(token!==pairing || peers.size>=8)return
+ const slot=[1,2,3,4,5,6,7,8].find(n=>!peers.has(n))
+ const pc=peer(), entry={pc,slot,parts:[],length:0}
+ peers.set(slot,entry)
+ function drop(){
+  if(peers.get(slot)!==entry)return
+  peers.delete(slot);pc.close();send({t:'leave',id:slot})
+ }
+ const timer=setTimeout(()=>{if(!entry.control)drop()},25000)
+ pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState))drop()}
+ pc.ondatachannel=e=>{
+  const ch=e.channel
+  if(!['control','voice'].includes(ch.label)||entry[ch.label])return ch.close()
+  ch.binaryType='arraybuffer'
+  ch.onopen=()=>{
+   if(peers.get(slot)!==entry)return ch.close()
+   entry[ch.label]=ch
+   if(ch.label==='control'){
+    clearTimeout(timer);send({t:'join',id:slot})
+    ch.send(JSON.stringify({slot}))
+    if(peers.size===8)lock('All eight slots in use.')
+   }
+  }
+  ch.onclose=drop
+  ch.onmessage=e=>{
+   if(peers.get(slot)!==entry)return
+   if(ch.label==='control' && bridge.bufferedAmount>512000)return
+   const raw=e.data
+   if(ch.label==='voice'){
+    if(raw instanceof ArrayBuffer && raw.byteLength<=16000 && entry.length+raw.byteLength<=96000){
+     entry.parts.push(new Uint8Array(raw));entry.length+=raw.byteLength
+    }else if(raw==='end' && entry.length){
+     const full=new Uint8Array(entry.length)
+     let n=0
+     for(const part of entry.parts){full.set(part,n);n+=part.length}
+     let binary=''
+     for(let i=0;i<full.length;i+=16000)binary+=String.fromCharCode(...full.subarray(i,i+16000))
+     send({t:'audio',id:slot,data:btoa(binary)})
+     entry.parts=[];entry.length=0
+    }else drop()
+    return
+   }
+   if(typeof raw!=='string'||raw.length>250)return
+   let m
+   try{m=JSON.parse(raw)}catch{return}
+   if(!m||![m.x,m.y].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||!Number.isSafeInteger(m.seq)||
+      typeof m.stats!=='string'||!/^[A-Za-z0-9 .:/-]{0,90}$/.test(m.stats))return
+   send({t:'input',id:slot,x:m.x,y:m.y,seq:m.seq,stats:m.stats,touch:!!m.touch,shake:!!m.shake})
+  }
+ }
+ try{
+  await pc.setRemoteDescription({type:'offer',sdp})
+  const text=await gather(pc,await pc.createAnswer())
+  if(token!==pairing)return drop()
+  await signal('answer',room,id,await seal(key,room+id+'answer',text))
+ }catch(e){drop();throw e}
+}
+function runHost(){
+ bridge=new WebSocket('ws://127.0.0.1:'+config.port+'/lab')
+ bridge.onopen=()=>bridge.send(location.pathname.split('/').pop())
+ bridge.onmessage=e=>{
+  if(['ready','pair'].includes(e.data))return pair()
+  if(e.data==='lock')return lock()
+  const m=JSON.parse(e.data),p=peers.get(m.id)
+  const channel=m.audio?p?.voice:p?.control
+  if(channel?.readyState==='open')channel.send(e.data)
+ }
+ bridge.onclose=()=>{pairing=null;for(const p of peers.values())p.pc.close()}
+}
+const clamp=v=>Math.max(-1,Math.min(1,v))
+let touch=null,x=0,y=0,x0=0,y0=0,shake=0,source='',last=0,first=0
+function tilt(e){
+ if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return
+ const now=performance.now()
+ if(e.type==='deviceorientationabsolute'&&(source==='deviceorientation'||now-first<1400))return
+ source=e.type
+ const rad=Math.PI/180,b=e.beta*rad,g=e.gamma*rad
+ const side=Math.asin(clamp(Math.cos(b)*Math.sin(g)))/rad
+ const forward=Math.asin(clamp(Math.sin(b)))/rad
+ const a=(screen.orientation?.angle??window.orientation??0)*rad
+ const k=last?1-Math.exp(-(now-last)/30):1
+ last=now
+ x+=(side*Math.cos(a)+forward*Math.sin(a)-x)*k
+ y+=(forward*Math.cos(a)-side*Math.sin(a)-y)*k
+ $('motion').textContent='Tilt active. Hold comfortably and tap Centre. Drag to override.'
+}
+function movement(e){
+ const a=e.acceleration
+ if(a&&Math.hypot(a.x,a.y,a.z)>14)shake=performance.now()+400
+}
+function enableMotion(){
+ first=performance.now()
+ const requests=[window.DeviceMotionEvent,window.DeviceOrientationEvent].filter(c=>c?.requestPermission)
+ Promise.allSettled(requests.map(c=>c.requestPermission())).then(()=>{
+  if(stopped)return
+  addEventListener('deviceorientation',tilt)
+  addEventListener('deviceorientationabsolute',tilt)
+  addEventListener('devicemotion',movement)
+ })
+}
+$('centre').onclick=()=>{x0=x;y0=y}
+screen.orientation?.addEventListener('change',()=>{last=x0=y0=0})
+const pad=$('pad')
+pad.onpointerdown=e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);touch={id:e.pointerId};pad.onpointermove(e)}
+pad.onpointermove=e=>{
+ if(touch?.id!==e.pointerId)return
+ const r=pad.getBoundingClientRect()
+ touch.x=clamp(2*(e.clientX-r.left)/r.width-1)
+ touch.y=clamp(2*(e.clientY-r.top)/r.height-1)
+}
+pad.onlostpointercapture=pad.onpointerup=pad.onpointercancel=e=>{if(touch?.id===e.pointerId)touch=null}
+let pc,control,voice,stopped=false,stream,context,interval,deadline,clipTimer
+const pending=new Map()
+let seq=0,miss=0,echoes=0,mean=0,jitter=0,prev,stats='Waiting'
+function tick(){
+ const now=performance.now()
+ for(const [id,t] of pending)if(now-t>2000){miss++;pending.delete(id)}
+ if(control.readyState!=='open'||control.bufferedAmount>16000)return
+ const u=touch?.x??clamp((x-x0)/30),v=touch?.y??clamp((y-y0)/30)
+ $('ball').style.left=50+44*u+'%'
+ $('ball').style.top=50+40*v+'%'
+ $('shake').textContent=shake>now?'Shake!':''
+ stats=(!echoes?'Waiting / ':'')+'RTT '+mean.toFixed(1)+' / jitter '+jitter.toFixed(1)+' ms / missed '+miss+'/'+(miss+echoes)
+ $('stats').textContent=stats
+ pending.set(++seq,now)
+ control.send(JSON.stringify({seq,x:u,y:v,touch:!!touch,shake:shake>now,stats}))
+}
+function micOff(){
+ clearTimeout(clipTimer)
+ stream?.getTracks().forEach(t=>t.stop());stream=null
+ context?.close();context=null
+}
+function stop(reason){
+ if(stopped)return
+ stopped=true;micOff();clearInterval(interval);clearTimeout(deadline)
+ removeEventListener('deviceorientation',tilt);removeEventListener('deviceorientationabsolute',tilt);removeEventListener('devicemotion',movement)
+ pc?.close()
+ $('intro').hidden=$('live').hidden=$('leave').hidden=true
+ $('state').textContent='Disconnected'
+ $('notice').textContent=reason+' Scan the current QR to rejoin.'
+}
+$('leave').onclick=()=>stop('You left.')
+addEventListener('pagehide',()=>stop('Page closed.'))
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){micOff();$('audio').textContent='Recording cancelled.';$('record').disabled=false}})
+$('record').onclick=async()=>{
+ if(voice?.readyState!=='open')return
+ $('record').disabled=true
+ try{
+  context=new AudioContext()
+  await context.resume()
+  const s=await navigator.mediaDevices.getUserMedia({audio:true})
+  if(stopped||document.hidden){s.getTracks().forEach(t=>t.stop());micOff();$('record').disabled=false;return}
+  stream=s
+  const ac=context,source=ac.createMediaStreamSource(s),node=ac.createScriptProcessor(2048,1,1)
+  const samples=new Float32Array(ac.sampleRate*3)
+  let count=0
+  $('audio').textContent='Recording… 3 seconds'
+  source.connect(node);node.connect(ac.destination)
+  clipTimer=setTimeout(()=>{micOff();$('audio').textContent='Mic timed out.';$('record').disabled=false},6500)
+  node.onaudioprocess=e=>{
+   if(ac!==context)return
+   const data=e.inputBuffer.getChannelData(0).subarray(0,samples.length-count)
+   samples.set(data,count);count+=data.length
+   if(count<samples.length)return
+   node.disconnect();micOff()
+   if(voice.readyState!=='open')return
+   const pcm=new DataView(new ArrayBuffer(96000))
+   for(let i=0;i<48000;i++)pcm.setInt16(i*2,clamp(samples[Math.floor(i*ac.sampleRate/16000)])*32767,true)
+   for(let i=0;i<96000;i+=12000)voice.send(pcm.buffer.slice(i,i+12000))
+   voice.send('end')
+   $('audio').textContent='Sent. Waiting for Godot…'
+  }
+ }catch{micOff();$('audio').textContent='Mic unavailable. Touch still works.';$('record').disabled=false}
+}
+async function join(motion){
+ $('intro').hidden=true;$('leave').hidden=false
+ $('state').textContent='Connecting to Godot…'
+ try{
+  if(motion){try{enableMotion()}catch{}}
+  const [room,secret]=fragment.split('.'),id=hex(16)
+  const key=await keyFor(secret)
+  pc=peer()
+  control=pc.createDataChannel('control',{ordered:false,maxRetransmits:0})
+  voice=pc.createDataChannel('voice')
+  control.onclose=voice.onclose=()=>stop('Link lost.')
+  deadline=setTimeout(()=>stop('No direct link. Check Wi-Fi, local permissions and guest isolation.'),27000)
+  control.onopen=()=>{
+   clearTimeout(deadline)
+   $('live').hidden=false
+   $('state').textContent='Direct link'
+   interval=setInterval(tick,1000/30)
+  }
+  control.onmessage=e=>{
+   const m=JSON.parse(e.data)
+   if(!echoes && (m.id||m.slot))$('state').textContent='Phone '+(m.id||m.slot)+' • Direct link'
+   if(!pending.has(m.seq))return
+   const rtt=performance.now()-pending.get(m.seq)
+   pending.delete(m.seq);echoes++
+   mean+=(rtt-mean)/Math.min(20,echoes)
+   if(prev!=null)jitter+=(Math.abs(rtt-prev)-jitter)/Math.min(20,echoes-1)
+   prev=rtt
+  }
+  voice.onmessage=e=>{
+   const m=JSON.parse(e.data)
+   $('audio').textContent='Godot received '+m.audio+' bytes.'
+   $('record').disabled=false
+  }
+  const offer=await gather(pc,await pc.createOffer())
+  if(stopped)return
+  await signal('offer',room,id,await seal(key,room+id+'offer',offer))
+  while(!stopped){
+   await delay(800)
+   if(stopped)return
+   const {data}=await signal('get',room,id)
+   if(!data)continue
+   const sdp=localSDP(await openBox(key,room+id+'answer',data))
+   await pc.setRemoteDescription({type:'answer',sdp})
+   return
+  }
+ }catch(e){stop(e.message)}
+}
+if(host)runHost()
+else if(!/^[0-9a-f]{32}\.[a-zA-Z0-9+/]{43}=$/.test(fragment))stop('Open this page from Godot.')
+else{
+ $('join').onclick=()=>join(true)
+ $('touchOnly').onclick=()=>join(false)
+}
+</script>
+</main></html>
