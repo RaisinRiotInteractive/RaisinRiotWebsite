@@ -72,11 +72,19 @@ const error=e=>({NotAllowedError:'Permission denied. Check site permissions.',No
 const n=x=>Number.isFinite(x)?x.toFixed(1):'—'
 function updateSize(){show('env',(isSecureContext?'Secure page':'Open this page over HTTPS for sensors')+' · '+innerWidth+' × '+innerHeight+' CSS pixels')}
 updateSize();addEventListener('resize',updateSize)
-let session=0,ax=0,ay=0,x=0,y=0,active=false,timer,frames=0,stamp,hz='…',received=false
+let session=0,ax=0,ay=0,x=0,y=0,active=false,timer,frames=0,stamp,hz='…',received=false,relative=false,tiltAt=-Infinity
 function orientation(e){
  if(!active)return
- if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma)){
- received=true;x=e.gamma;y=e.beta
+ const main=e.type==='deviceorientation'
+ // Use one tilt source. The absolute event drives the dot only if the main event has no readings.
+ if(Number.isFinite(e.beta)&&Number.isFinite(e.gamma)&&(main||!relative)){
+ if(main)relative=true
+ received=true
+ // Tilt from gravity direction stays continuous near upright, where beta and gamma flip.
+ const rad=Math.PI/180,now=performance.now(),k=1-Math.exp((tiltAt-now)/30)
+ x+=(Math.asin(Math.cos(e.beta*rad)*Math.sin(e.gamma*rad))/rad-x)*k
+ y+=(Math.asin(Math.sin(e.beta*rad))/rad-y)*k
+ tiltAt=now
  $('dot').style.left=50+Math.max(-44,Math.min(44,(x-ax)*1.4))+'%'
  $('dot').style.top=50+Math.max(-38,Math.min(38,(y-ay)*1.2))+'%'
  show('tilt','Tilt · '+n(x)+'° sideways / '+n(y)+'° forward','Tilt received')
@@ -113,7 +121,7 @@ $('motion').onclick=async()=>{
  const requests=[window.DeviceMotionEvent,window.DeviceOrientationEvent].filter(c=>c?.requestPermission).map(c=>c.requestPermission())
  const replies=await Promise.allSettled(requests)
  if(token!==session)return
- active=true;received=false;frames=0;stamp=performance.now()
+ active=true;received=relative=false;tiltAt=-Infinity;frames=0;stamp=performance.now()
  $('motion').textContent='Stop motion'
  $('motionNote').textContent=replies.some(r=>r.value!=='granted')?'Some permissions denied.':'Listening…'
  addEventListener('deviceorientation',orientation);addEventListener('deviceorientationabsolute',orientation);addEventListener('devicemotion',movement)
