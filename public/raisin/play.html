@@ -69,6 +69,135 @@ async function signal(op,room,id,data){
  if(!r.ok)throw Error('Pairing service unavailable. Check the website and scan a fresh QR.')
  return r.json()
 }
+// Installed in the verified beta controller only. Plain HTTP phones never ask
+// for a microphone. Each press authorizes one 3 s recording or a short mic check.
+function soundController(stage,first,api){
+ let snap=first,busy=false,session=0,stream,ac,watchdog,sending=false,checked=false,error=''
+ const words=first.words
+ const panel=document.createElement('section')
+ panel.style.cssText='display:grid;gap:14px;text-align:center;justify-items:center;width:100%;padding:10px;box-sizing:border-box'
+ panel.innerHTML='<strong></strong><button id="imitate" class="primary" type="button" style="min-height:84px;width:100%;max-width:440px;font-size:1.4em"></button><meter min="0" max="1" value="0" style="width:90%;height:24px"></meter><label style="display:flex;align-items:center;gap:10px"><input type="checkbox" style="width:24px;height:24px"><span></span></label><div role="status"></div>'
+ stage.append(panel)
+ const [heading,button,meter,label,status]=panel.children
+ const consent=label.querySelector('input')
+ label.querySelector('span').textContent=words[5]
+ const me=()=>snap.voices?.[api.me]
+ function stop(){
+  session++
+  clearTimeout(watchdog)
+  stream?.getTracks().forEach(t=>t.stop())
+  stream=null
+  ac?.close().catch(()=>{})
+  ac=null
+  busy=false
+  meter.value=0
+ }
+ function draw(){
+  const p=me()
+  heading.textContent=words[14]+'  ·  '+Math.max(1,snap.turn)+' / '+snap.sounds
+  button.disabled=true
+  consent.disabled=busy||sending||!!p?.received
+  meter.hidden=!busy
+  status.textContent=error
+  if(!p)button.textContent=words[11]
+  else if(snap.paused)button.textContent='Ⅱ'
+  else if(snap.stage==='result')button.textContent=p.score>=0?p.score+' / 100':words[9]
+  else if(snap.stage==='listen')button.textContent=words[3]
+  else if(snap.stage==='prepare'){
+   button.textContent=checked?words[13]:words[12]
+   button.disabled=checked||busy
+  }else if(p.received)button.textContent=words[2]+' ✓'
+  else if(sending)button.textContent=words[10]
+  else if(busy)button.textContent=words[1]
+  else if(p.attempts>=3||api.msLeft()<3300)button.textContent=words[9]
+  else{
+   button.textContent=words[0]+'  ·  3 s'
+   button.disabled=false
+   status.textContent=error||(p.attempts?words[6]:words[4])
+  }
+ }
+ async function record(){
+  if(button.disabled||busy||stopped)return
+  const token=++session,step=snap.step,check=snap.stage==='prepare'
+  const valid=()=>token===session&&!stopped&&!document.hidden&&!snap.paused&&snap.step===step
+  busy=true;error='';draw()
+  try{
+   ac=new AudioContext()
+   const resumed=ac.resume()
+   const mic=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1},video:false})
+   if(!valid()){mic.getTracks().forEach(t=>t.stop());return}
+   stream=mic
+   if(check){checked=true;stop();draw();return}
+   await resumed
+   if(!valid())return
+   if(api.msLeft()<3200){stop();draw();return}
+   const rate=ac.sampleRate,samples=new Float32Array(rate*3)
+   const node=ac.createScriptProcessor(2048,1,1)
+   ac.createMediaStreamSource(mic).connect(node)
+   node.connect(ac.destination) // the output buffer stays silent
+   let count=0
+   watchdog=setTimeout(()=>{stop();error=words[7];draw()},5000)
+   node.onaudioprocess=e=>{
+    if(!valid())return
+    const data=e.inputBuffer.getChannelData(0).subarray(0,samples.length-count)
+    samples.set(data,count);count+=data.length
+    let peak=0
+    for(const v of data)peak=Math.max(peak,Math.abs(v))
+    meter.value=Math.min(1,peak*3)
+    button.textContent=words[1]+' '+Math.ceil((samples.length-count)/rate)
+    if(count<samples.length)return
+    node.disconnect()
+    stop()
+    if(game.readyState!=='open')return fail()
+    // PCM stays on the ordered channel already bound to this player's socket.
+    let from=0
+    for(let part=0;part<48;part++){
+     const packet=new DataView(new ArrayBuffer(2006))
+     packet.setUint32(0,step,true)
+     packet.setUint8(4,part)
+     packet.setUint8(5,consent.checked?1:0)
+     for(let i=0;i<1000;i++){
+      const end=Math.round((part*1000+i+1)*rate/16000)
+      let total=0
+      for(let n=from;n<end;n++)total+=samples[n]
+      const v=end===from?samples[from]:total/(end-from)
+      packet.setInt16(6+i*2,Math.round(Math.max(-1,Math.min(1,v))*32767),true)
+      from=end
+     }
+     game.send(packet.buffer)
+    }
+    sending=true
+    watchdog=setTimeout(()=>{sending=false;draw()},2300)
+    draw()
+   }
+  }catch{
+   if(token===session){stop();error=words[7];draw()}
+  }
+ }
+ function update(next){
+  const changed=next.step!==snap.step
+  if(changed||next.paused){stop();sending=false;error=''}
+  if(next.voices?.[api.me]?.attempts!==me()?.attempts){sending=false;clearTimeout(watchdog)}
+  if(next.turn!==snap.turn && snap.turn>0)consent.checked=false
+  snap=next
+  draw()
+ }
+ function hide(){if(document.hidden){stop();sending=false;draw()}}
+ function destroy(){
+  stop()
+  document.removeEventListener('visibilitychange',hide)
+  removeEventListener('pagehide',destroy)
+  game.removeEventListener('close',destroy)
+ }
+ button.onclick=record
+ document.addEventListener('visibilitychange',hide)
+ addEventListener('pagehide',destroy)
+ game.addEventListener('close',destroy)
+ const timer=setInterval(()=>{if(!busy)draw()},250)
+ draw()
+ return {update,destroy(){clearInterval(timer);destroy()}}
+}
+
 const fragment=location.hash.slice(1)
 history.replaceState(null,'',location.pathname)
 const $=id=>document.getElementById(id)
@@ -182,7 +311,7 @@ function connect(){
   }else if(data instanceof ArrayBuffer && (size+=data.byteLength)<=8000000)chunks.push(data)
   else fail()
  }
- game.send('open')
+ game.send('open-mic')
  return socket
 }
 const video=new Map()
@@ -227,7 +356,7 @@ async function mount(){
  document.head.append(link)
  const code=document.createElement('script')
  code.src=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
- code.onload=()=>{clearTimeout(timeout);window.PhoneApp.start()}
+ code.onload=()=>{clearTimeout(timeout);window.PhoneGames.soundalike={mount:soundController};window.PhoneApp.start()}
  code.onerror=fail
  document.head.append(code)
 }
