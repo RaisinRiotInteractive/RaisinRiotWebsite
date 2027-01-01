@@ -73,12 +73,14 @@ async function signal(op,room,id,data){
 // for a microphone. Each press authorizes one 3 s recording or a short mic check.
 function soundController(stage,first,api){
  let snap=first,busy=false,session=0,stream,ac,watchdog,sending=false,checked=false,error=''
+ const BARS=60
+ let wave=[] // the loudest moment of each twentieth of a second, as it is recorded
  const words=first.words
  const panel=document.createElement('section')
  panel.style.cssText='display:grid;gap:14px;text-align:center;justify-items:center;width:100%;padding:10px;box-sizing:border-box'
- panel.innerHTML='<strong></strong><button id="imitate" aria-describedby="playback-notice" class="primary" type="button" style="min-height:84px;width:100%;max-width:440px;font-size:1.4em"></button><meter min="0" max="1" value="0" style="width:90%;height:24px"></meter><strong id="playback-notice"></strong><div role="status"></div>'
+ panel.innerHTML='<strong></strong><button id="imitate" aria-describedby="playback-notice" class="primary" type="button" style="min-height:84px;width:100%;max-width:440px;font-size:1.4em"></button><canvas hidden aria-hidden="true" style="width:100%;max-width:440px;height:120px"></canvas><strong id="playback-notice"></strong><div role="status"></div>'
  stage.append(panel)
- const [heading,button,meter,label,status]=panel.children
+ const [heading,button,canvas,label,status]=panel.children
  label.textContent=words[5]
  const me=()=>snap.voices?.[api.me]
  function stop(){
@@ -89,13 +91,28 @@ function soundController(stage,first,api){
   ac?.close().catch(()=>{})
   ac=null
   busy=false
-  meter.value=0
+ }
+ // The whole take from left to right: what was heard so far as bars, what is still to come as dots.
+ function paint(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,k=devicePixelRatio||1
+  if(!w)return
+  if(canvas.width!==Math.round(w*k)||canvas.height!==Math.round(h*k)){canvas.width=Math.round(w*k);canvas.height=Math.round(h*k)}
+  const g=canvas.getContext('2d'),gap=w/BARS,ink=getComputedStyle(panel).color
+  g.setTransform(k,0,0,k,0,0)
+  g.clearRect(0,0,w,h)
+  for(let i=0;i<BARS;i++){
+   const heard=i<wave.length,tall=heard?Math.max(4,Math.min(1,wave[i]*3)**.7*h):3
+   g.globalAlpha=heard?1:.35
+   g.fillStyle=heard&&i===wave.length-1&&busy?'#ffce68':ink
+   g.fillRect(i*gap+gap*.2,(h-tall)/2,gap*.6,tall)
+  }
  }
  function draw(){
   const p=me()
   heading.textContent=words[14]+'  ·  '+Math.max(1,snap.turn)+' / '+snap.sounds
   button.disabled=true
-  meter.hidden=!busy
+  canvas.hidden=!(busy||wave.length)||snap.stage==='prepare'
+  if(!canvas.hidden)paint()
   status.textContent=error
   if(!p)button.textContent=words[11]
   else if(snap.paused)button.textContent='Ⅱ'
@@ -118,7 +135,7 @@ function soundController(stage,first,api){
   if(button.disabled||busy||stopped)return
   const token=++session,step=snap.step,check=snap.stage==='prepare'
   const valid=()=>token===session&&!stopped&&!document.hidden&&!snap.paused&&snap.step===step
-  busy=true;error='';draw()
+  busy=true;error='';wave=[];draw()
   try{
    ac=new AudioContext()
    const resumed=ac.resume()
@@ -138,10 +155,13 @@ function soundController(stage,first,api){
    node.onaudioprocess=e=>{
     if(!valid())return
     const data=e.inputBuffer.getChannelData(0).subarray(0,samples.length-count)
-    samples.set(data,count);count+=data.length
-    let peak=0
-    for(const v of data)peak=Math.max(peak,Math.abs(v))
-    meter.value=Math.min(1,peak*3)
+    samples.set(data,count)
+    for(let n=0;n<data.length;n++){
+     const bar=Math.floor((count+n)*BARS/samples.length)
+     wave[bar]=Math.max(wave[bar]||0,Math.abs(data[n]))
+    }
+    count+=data.length
+    paint()
     button.textContent=words[1]+' '+Math.ceil((samples.length-count)/rate)
     if(count<samples.length)return
     node.disconnect()
@@ -175,6 +195,7 @@ function soundController(stage,first,api){
  function update(next){
   const changed=next.step!==snap.step
   if(changed||next.paused){stop();sending=false;error=''}
+  if(changed&&['prepare','listen'].includes(next.stage)||next.paused&&!me()?.received)wave=[] // it stays until the next sound
   if(next.voices?.[api.me]?.attempts!==me()?.attempts){sending=false;clearTimeout(watchdog)}
   snap=next
   draw()
